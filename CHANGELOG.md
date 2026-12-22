@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Table density and column preferences (#968)**: Users can toggle comfortable/compact/default row density and show/hide columns per table, both persisted to localStorage per account. Preferences respect reduced-motion and zoom levels.
+
+### Documentation
+
+- **Contributor quick start modernization (#953)**: Updated docs/CONTRIBUTOR_QUICK_START.md with verified commands, time expectations, contract simulation steps, and troubleshooting links. Added freshness test that validates all command references against current package.json scripts.
+
 ## 1.0.0 (2026-11-27)
 
 ### Features
