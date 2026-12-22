@@ -408,6 +408,7 @@ export default function FeesPage() {
               <table
                 className="data-table"
                 aria-label={t("fees.tableAria")}
+                data-mobile-stack
               >
                 <thead>
                   <tr>
@@ -445,14 +446,14 @@ export default function FeesPage() {
                       </td>
                       <td>
                         {fee._id && (
-                          <button type="button" className="btn btn-sm btn-ghost" onClick={() => showPaymentQr(fee)} aria-label={`Payment QR for ${fee.className}`}>
+                          <button type="button" className="btn btn-sm btn-ghost" onClick={() => showPaymentQr(fee)} aria-label={`Payment QR for ${fee.className}`} style={{ minHeight: "44px", padding: "0.5rem 0.75rem" }}>
                             Payment QR
                           </button>
                         )}
                         <button
                           onClick={() => handleDeleteClick(fee)}
                           className="btn btn-sm btn-ghost"
-                          style={{ color: "var(--danger, #dc2626)" }}
+                          style={{ color: "var(--danger, #dc2626)", minHeight: "44px", padding: "0.5rem 0.75rem" }}
                           aria-label={t("fees.deleteForClass", { className: fee.className })}
                         >
                           {t("actions.delete")}
