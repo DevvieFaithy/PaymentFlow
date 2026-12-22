@@ -1,4 +1,5 @@
 import { useTableDensity, DENSITY_LEVELS } from "../hooks/useTableDensity";
+import ColumnVisibilityControl from "./ColumnVisibilityControl";
 
 /**
  * DataTable — #361
@@ -31,17 +32,27 @@ import { useTableDensity, DENSITY_LEVELS } from "../hooks/useTableDensity";
  *     emptyMessage="No records"     // optional
  *   />
  *
- * @param {object}   props
- * @param {string}   [props.tableId]           - Per-table density scope
- * @param {object[]} props.columns             - Column definitions (key, header, priority, style, align)
- * @param {object[]} props.rows                - Row data array
- * @param {Function} props.renderCell          - (row, column, rowIndex) => ReactNode
- * @param {Function} [props.getRowKey]         - (row, index) => string key (defaults to index)
- * @param {boolean}  [props.showDensityToggle] - Show density switcher above the table
- * @param {string}   [props.caption]           - Accessible table caption (visually hidden by default)
- * @param {boolean}  [props.showCaption]       - Make caption visible
- * @param {string}   [props.emptyMessage]      - Message when rows is empty
- * @param {object}   [props.style]             - Extra style on the wrapper div
+ * @param {object}             props
+ * @param {string}             [props.tableId]            - Per-table density scope
+ * @param {object[]}           props.columns              - Column definitions (key, header, priority, style, align)
+ * @param {object[]}           props.rows                 - Row data array
+ * @param {Function}           props.renderCell           - (row, column, rowIndex) => ReactNode
+ * @param {Function}           [props.getRowKey]          - (row, index) => string key (defaults to index)
+ * @param {boolean}            [props.showDensityToggle]  - Show density switcher above the table
+ * @param {string[]}           [props.columnVisibility]   - Array of visible column keys; hidden columns
+ *                                                          are omitted from both header and body rows.
+ *                                                          When omitted all columns are shown.
+ * @param {boolean}            [props.showColumnToggle]   - Render a ColumnVisibilityControl alongside
+ *                                                          the density toggle toolbar.  Requires the
+ *                                                          caller to manage column state via
+ *                                                          useColumnPreferences and pass onToggleColumn /
+ *                                                          onResetColumns callbacks.
+ * @param {(key:string)=>void} [props.onToggleColumn]     - Called when a column checkbox is toggled
+ * @param {()=>void}           [props.onResetColumns]     - Called when Reset is pressed in the panel
+ * @param {string}             [props.caption]            - Accessible table caption (visually hidden by default)
+ * @param {boolean}            [props.showCaption]        - Make caption visible
+ * @param {string}             [props.emptyMessage]       - Message when rows is empty
+ * @param {object}             [props.style]              - Extra style on the wrapper div
  */
 export default function DataTable({
   tableId,
@@ -50,6 +61,10 @@ export default function DataTable({
   renderCell,
   getRowKey,
   showDensityToggle = false,
+  columnVisibility,
+  showColumnToggle = false,
+  onToggleColumn,
+  onResetColumns,
   caption,
   showCaption = false,
   emptyMessage = "No data available.",
@@ -57,11 +72,37 @@ export default function DataTable({
 }) {
   const { density, setDensity, rowHeight, cellPadding, fontSize } = useTableDensity(tableId);
 
+  // Filter columns to only the visible set when columnVisibility is provided.
+  const visibleColumns =
+    columnVisibility != null
+      ? columns.filter((col) => columnVisibility.includes(col.key))
+      : columns;
+
   return (
     <div style={{ ...style }}>
-      {/* Density toggle toolbar */}
-      {showDensityToggle && (
-        <DensityToggle density={density} onSelect={setDensity} />
+      {/* Toolbar: density toggle and/or column visibility control */}
+      {(showDensityToggle || showColumnToggle) && (
+        <div
+          style={{
+            display:        "flex",
+            alignItems:     "center",
+            gap:            "0.5rem",
+            marginBottom:   "0.75rem",
+            flexWrap:       "wrap",
+          }}
+        >
+          {showDensityToggle && (
+            <DensityToggle density={density} onSelect={setDensity} />
+          )}
+          {showColumnToggle && (
+            <ColumnVisibilityControl
+              columns={columns.map((c) => ({ key: c.key, label: c.header }))}
+              visibleColumns={columnVisibility ?? columns.map((c) => c.key)}
+              onToggle={onToggleColumn}
+              onReset={onResetColumns}
+            />
+          )}
+        </div>
       )}
 
       {/* Responsive scroll wrapper */}
@@ -84,7 +125,7 @@ export default function DataTable({
 
           <thead>
             <tr>
-              {columns.map((col) => (
+              {visibleColumns.map((col) => (
                 <th
                   key={col.key}
                   scope="col"
@@ -112,7 +153,7 @@ export default function DataTable({
             {rows.length === 0 ? (
               <tr>
                 <td
-                  colSpan={columns.length}
+                  colSpan={visibleColumns.length}
                   style={{
                     textAlign: "center",
                     padding: "2.5rem 1rem",
@@ -129,7 +170,7 @@ export default function DataTable({
                   key={getRowKey ? getRowKey(row, rowIndex) : rowIndex}
                   style={{ transition: "background 0.1s ease" }}
                 >
-                  {columns.map((col) => (
+                  {visibleColumns.map((col) => (
                     <td
                       key={col.key}
                       data-priority={col.priority ?? 1}
